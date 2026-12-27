@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number Memory Challenge</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; padding: 20px;
+  display: flex; justify-content: center; align-items: center;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#667eea,#764ba2);
+}
+.game {
+  width: 100%; max-width: 420px; padding: 25px;
+  background: white; border-radius: 20px; text-align: center;
+  box-shadow: 0 8px 25px #2224;
+}
+h1 { color: #5636a5; }
+.stats { display: flex; justify-content: space-around; color: #5636a5; font-weight: bold; }
+#message { min-height: 42px; color: #5636a5; font-weight: bold; }
+#board { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 20px 0; }
+.cell {
+  height: 85px; border: 0; border-radius: 12px;
+  background: #e6e8ff; color: #5636a5; font-size: 28px; font-weight: bold;
+  cursor: pointer;
+}
+.cell:disabled { cursor: default; opacity: 1; }
+.cell.show { background: #5636a5; color: white; }
+.cell.correct { background: #27ae60; color: white; }
+.cell.wrong { background: #e74c3c; color: white; }
+#start {
+  border: 0; border-radius: 25px; padding: 13px 28px;
+  background: #5636a5; color: white; font-size: 17px; cursor: pointer;
+}
+#start:disabled { opacity: .6; cursor: wait; }
+</style>
+</head>
+<body>
+<div class="game">
+  <h1>🧠 Number Memory Challenge</h1>
+  <p>Remember the numbered boxes in the correct order!</p>
+  <div class="stats">
+    <span>Level: <span id="level">1</span></span>
+    <span>Score: <span id="score">0</span></span>
+  </div>
+  <p id="message">Press Start Game to begin.</p>
+  <div id="board"></div>
+  <button id="start" type="button">Start Game</button>
+</div>
+<script>
+const board = document.getElementById("board");
+const message = document.getElementById("message");
+const levelDisplay = document.getElementById("level");
+const scoreDisplay = document.getElementById("score");
+const startButton = document.getElementById("start");
+
+let sequence = [];
+let level = 1;
+let score = 0;
+let playerStep = 0;
+let active = false;
+let locked = false;
+
+function createBoard() {
+  board.innerHTML = "";
+  for (let i = 0; i < 9; i++) {
+    const cell = document.createElement("button");
+    cell.className = "cell";
+    cell.textContent = "?";
+    cell.disabled = true;
+    cell.type = "button";
+    cell.addEventListener("click", () => checkAnswer(i));
+    board.appendChild(cell);
+  }
+}
+
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function startGame() {
+  level = 1;
+  score = 0;
+  levelDisplay.textContent = level;
+  scoreDisplay.textContent = score;
+  await nextRound();
+}
+
+async function nextRound() {
+  active = false;
+  locked = true;
+  playerStep = 0;
+  sequence = [];
+  createBoard();
+
+  const cells = document.querySelectorAll(".cell");
+  const count = Math.min(level + 2, 9);
+
+  while (sequence.length < count) {
+    const number = Math.floor(Math.random() * 9);
+    if (!sequence.includes(number)) sequence.push(number);
+  }
+
+  message.textContent = "Watch carefully and remember the order!";
+  startButton.disabled = true;
+
+  for (let i = 0; i < sequence.length; i++) {
+    const cell = cells[sequence[i]];
+    cell.textContent = i + 1;
+    cell.classList.add("show");
+    await wait(650);
+    cell.textContent = "?";
+    cell.classList.remove("show");
+    await wait(250);
+  }
+
+  message.textContent = "Now click the boxes in the same order!";
+  cells.forEach(cell => { cell.disabled = false; });
+  active = true;
+  locked = false;
+  startButton.disabled = false;
+  startButton.textContent = "Restart Game";
+}
+
+function checkAnswer(index) {
+  if (!active || locked) return;
+  const cells = document.querySelectorAll(".cell");
+  const cell = cells[index];
+
+  if (sequence[playerStep] === index) {
+    cell.textContent = playerStep + 1;
+    cell.classList.add("correct");
+    cell.disabled = true;
+    playerStep++;
+
+    if (playerStep === sequence.length) {
+      active = false;
+      locked = true;
+      score += level * 10;
+      scoreDisplay.textContent = score;
+      message.textContent = "🎉 Excellent! You completed this level!";
+      level++;
+      levelDisplay.textContent = level;
+      startButton.textContent = "Next Level";
+      startButton.disabled = false;
+      startButton.onclick = nextRound;
+    }
+  } else {
+    active = false;
+    locked = true;
+    cell.textContent = "✖";
+    cell.classList.add("wrong");
+    message.textContent = "Game over! Your final score is " + score + ".";
+    startButton.textContent = "Play Again";
+    startButton.disabled = false;
+    startButton.onclick = startGame;
+  }
+}
+
+startButton.addEventListener("click", startGame);
+createBoard();
+</script>
+</body>
+</html>
