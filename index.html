@@ -1,166 +1,199 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Number Memory Challenge</title>
+<meta name="theme-color" content="#0a7b59">
+<title>Daily Mini Sudoku Challenge</title>
 <style>
-* { box-sizing: border-box; }
+:root { --green:#087a59; --green2:#d9f4e9; --ink:#18332b; --muted:#60736c; --line:#d7e4de; }
+* { box-sizing:border-box; }
 body {
-  margin: 0; min-height: 100vh; padding: 20px;
-  display: flex; justify-content: center; align-items: center;
-  font-family: Arial, sans-serif;
-  background: linear-gradient(135deg,#667eea,#764ba2);
+  margin:0; min-height:100vh; padding:22px 14px;
+  font-family:Arial, sans-serif; color:var(--ink);
+  background:linear-gradient(145deg,#eaf8f1,#f5f8ff);
+  display:flex; justify-content:center; align-items:center;
 }
-.game {
-  width: 100%; max-width: 420px; padding: 25px;
-  background: white; border-radius: 20px; text-align: center;
-  box-shadow: 0 8px 25px #2224;
+.app {
+  width:100%; max-width:440px; background:#fff; border-radius:22px;
+  padding:22px; box-shadow:0 12px 35px #174b3620;
 }
-h1 { color: #5636a5; }
-.stats { display: flex; justify-content: space-around; color: #5636a5; font-weight: bold; }
-#message { min-height: 42px; color: #5636a5; font-weight: bold; }
-#board { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 20px 0; }
+.top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.tag { color:var(--green); background:var(--green2); padding:7px 11px; border-radius:20px; font-size:12px; font-weight:700; }
+h1 { font-size:25px; margin:16px 0 6px; color:#075b43; }
+.sub { color:var(--muted); line-height:1.45; margin:0 0 17px; font-size:14px; }
+.stats { display:flex; justify-content:space-between; background:#f3f8f5; border-radius:12px; padding:12px; margin-bottom:17px; font-size:14px; }
+.board {
+  width:min(100%,330px); aspect-ratio:1; margin:0 auto 16px;
+  display:grid; grid-template-columns:repeat(4,1fr); gap:0;
+  border:3px solid #315d4d; border-radius:8px; overflow:hidden;
+}
 .cell {
-  height: 85px; border: 0; border-radius: 12px;
-  background: #e6e8ff; color: #5636a5; font-size: 28px; font-weight: bold;
-  cursor: pointer;
+  min-width:0; border:1px solid #c5d9cf; background:#fff;
+  display:flex; align-items:center; justify-content:center;
+  font-size:clamp(22px,7vw,31px); font-weight:700; color:#147a58;
+  text-align:center; outline:none; padding:0;
 }
-.cell:disabled { cursor: default; opacity: 1; }
-.cell.show { background: #5636a5; color: white; }
-.cell.correct { background: #27ae60; color: white; }
-.cell.wrong { background: #e74c3c; color: white; }
-#start {
-  border: 0; border-radius: 25px; padding: 13px 28px;
-  background: #5636a5; color: white; font-size: 17px; cursor: pointer;
+.cell.given { background:#eef6f1; color:#233b31; }
+.cell:nth-child(4n+2), .cell:nth-child(4n+3) { }
+.cell:nth-child(2), .cell:nth-child(6), .cell:nth-child(10), .cell:nth-child(14) { border-right:3px solid #315d4d; }
+.cell:nth-child(9), .cell:nth-child(10), .cell:nth-child(11), .cell:nth-child(12) { border-bottom:3px solid #315d4d; }
+.cell:focus { background:#e2f4eb; box-shadow:inset 0 0 0 2px var(--green); }
+.cell.error { background:#ffe6e6; color:#b42318; }
+.pad { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:0 auto 15px; max-width:330px; }
+.pad button {
+  border:1px solid var(--line); background:#f7faf8; color:#174b36;
+  border-radius:10px; padding:12px 4px; font-size:18px; font-weight:700;
 }
-#start:disabled { opacity: .6; cursor: wait; }
+.pad button:active { background:var(--green2); }
+.actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.actions button {
+  border:0; border-radius:12px; padding:13px 8px; font-weight:700;
+  font-size:14px; cursor:pointer;
+}
+.primary { background:var(--green); color:white; }
+.secondary { background:#eaf4ef; color:#075b43; }
+#message { min-height:42px; margin:15px 0 0; text-align:center; font-size:14px; color:var(--muted); line-height:1.4; }
+.foot { text-align:center; color:#81918a; font-size:11px; margin-top:8px; }
 </style>
 </head>
 <body>
-<div class="game">
-  <h1>🧠 Number Memory Challenge</h1>
-  <p>Remember the numbered boxes in the correct order!</p>
-  <div class="stats">
-    <span>Level: <span id="level">1</span></span>
-    <span>Score: <span id="score">0</span></span>
+<main class="app">
+  <div class="top">
+    <span class="tag">DAILY BRAIN GAME</span>
+    <span id="date" class="tag"></span>
   </div>
-  <p id="message">Press Start Game to begin.</p>
-  <div id="board"></div>
-  <button id="start" type="button">Start Game</button>
-</div>
+  <h1>🧩 Mini Sudoku</h1>
+  <p class="sub">Fill the 4 × 4 grid. Each row, column, and 2 × 2 box must contain 1, 2, 3, and 4 exactly once.</p>
+
+  <div class="stats">
+    <span>⭐ Score: <strong id="score">0</strong></span>
+    <span>🧠 Puzzle: <strong id="day">Daily</strong></span>
+  </div>
+
+  <section class="board" id="board" aria-label="Mini Sudoku grid"></section>
+
+  <p class="sub" style="text-align:center;margin:0 0 9px">Select an empty square, then choose a number.</p>
+  <div class="pad" id="pad">
+    <button type="button" data-number="1">1</button>
+    <button type="button" data-number="2">2</button>
+    <button type="button" data-number="3">3</button>
+    <button type="button" data-number="4">4</button>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="check">Check answer</button>
+    <button class="secondary" id="reset">Reset puzzle</button>
+    <button class="secondary" id="hint">Give me a hint</button>
+    <button class="secondary" id="solve">Show solution</button>
+  </div>
+  <p id="message" aria-live="polite">Choose an empty square to begin. Good luck!</p>
+  <div class="foot">A new daily puzzle selection appears each day.</div>
+</main>
+
 <script>
+const puzzles = [
+  { puzzle:[1,0,0,4, 0,4,1,0, 2,0,4,0, 0,3,0,1], solution:[1,2,3,4, 3,4,1,2, 2,1,4,3, 4,3,2,1] },
+  { puzzle:[0,2,3,0, 3,0,0,2, 0,3,0,1, 4,0,2,0], solution:[1,2,3,4, 3,4,1,2, 2,3,4,1, 4,1,2,3] },
+  { puzzle:[1,0,0,3, 0,3,1,0, 2,0,4,0, 0,4,0,1], solution:[1,2,4,3, 4,3,1,2, 2,1,4,3, 3,4,2,1] }
+];
+const today = new Date();
+const dayIndex = Math.floor(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()) / 86400000);
+const chosen = puzzles[((dayIndex % puzzles.length) + puzzles.length) % puzzles.length];
+const initial = chosen.puzzle.slice();
+const solution = chosen.solution;
+let values = initial.slice();
+let selected = -1;
+let score = 0;
+
+document.getElementById("date").textContent = today.toLocaleDateString(undefined,{month:"short",day:"numeric"});
+document.getElementById("day").textContent = String((dayIndex % 365) + 1).padStart(3,"0");
 const board = document.getElementById("board");
 const message = document.getElementById("message");
-const levelDisplay = document.getElementById("level");
-const scoreDisplay = document.getElementById("score");
-const startButton = document.getElementById("start");
 
-let sequence = [];
-let level = 1;
-let score = 0;
-let playerStep = 0;
-let active = false;
-let locked = false;
-
-function createBoard() {
+function render() {
   board.innerHTML = "";
-  for (let i = 0; i < 9; i++) {
+  values.forEach((value,index) => {
     const cell = document.createElement("button");
-    cell.className = "cell";
-    cell.textContent = "?";
-    cell.disabled = true;
     cell.type = "button";
-    cell.addEventListener("click", () => checkAnswer(i));
+    cell.className = "cell" + (initial[index] ? " given" : "");
+    cell.textContent = value || "";
+    cell.setAttribute("aria-label",`Row ${Math.floor(index/4)+1}, column ${index%4+1}, ${initial[index] ? "fixed" : "editable"}, value ${value || "empty"}`);
+    cell.addEventListener("click",() => {
+      if (initial[index]) {
+        message.textContent = "That number is fixed. Choose an empty square.";
+        return;
+      }
+      selected = index;
+      render();
+      board.children[index].focus();
+    });
+    if (selected === index) cell.style.background = "#d9f4e9";
     board.appendChild(cell);
+  });
+}
+function setNumber(n) {
+  if (selected < 0) {
+    message.textContent = "First select an empty square in the grid.";
+    return;
   }
+  if (initial[selected]) return;
+  values[selected] = n;
+  render();
+  message.textContent = `Placed ${n}. Keep going!`;
 }
-
-function wait(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function startGame() {
-  level = 1;
-  score = 0;
-  levelDisplay.textContent = level;
-  scoreDisplay.textContent = score;
-  await nextRound();
-}
-
-async function nextRound() {
-  active = false;
-  locked = true;
-  playerStep = 0;
-  sequence = [];
-  createBoard();
-
-  const cells = document.querySelectorAll(".cell");
-  const count = Math.min(level + 2, 9);
-
-  while (sequence.length < count) {
-    const number = Math.floor(Math.random() * 9);
-    if (!sequence.includes(number)) sequence.push(number);
+document.querySelectorAll("[data-number]").forEach(button => {
+  button.addEventListener("click",() => setNumber(Number(button.dataset.number)));
+});
+function isCompleteAndValid() {
+  if (values.some(v => v === 0)) return false;
+  for (let r=0;r<4;r++) {
+    const row = values.slice(r*4,r*4+4);
+    if (new Set(row).size !== 4) return false;
   }
-
-  message.textContent = "Watch carefully and remember the order!";
-  startButton.disabled = true;
-
-  for (let i = 0; i < sequence.length; i++) {
-    const cell = cells[sequence[i]];
-    cell.textContent = i + 1;
-    cell.classList.add("show");
-    await wait(650);
-    cell.textContent = "?";
-    cell.classList.remove("show");
-    await wait(250);
+  for (let c=0;c<4;c++) {
+    const col = [values[c],values[c+4],values[c+8],values[c+12]];
+    if (new Set(col).size !== 4) return false;
   }
-
-  message.textContent = "Now click the boxes in the same order!";
-  cells.forEach(cell => { cell.disabled = false; });
-  active = true;
-  locked = false;
-  startButton.disabled = false;
-  startButton.textContent = "Restart Game";
+  for (let br=0;br<2;br++) for (let bc=0;bc<2;bc++) {
+    const box=[];
+    for(let r=0;r<2;r++) for(let c=0;c<2;c++) box.push(values[(br*2+r)*4+bc*2+c]);
+    if(new Set(box).size !== 4) return false;
+  }
+  return true;
 }
-
-function checkAnswer(index) {
-  if (!active || locked) return;
-  const cells = document.querySelectorAll(".cell");
-  const cell = cells[index];
-
-  if (sequence[playerStep] === index) {
-    cell.textContent = playerStep + 1;
-    cell.classList.add("correct");
-    cell.disabled = true;
-    playerStep++;
-
-    if (playerStep === sequence.length) {
-      active = false;
-      locked = true;
-      score += level * 10;
-      scoreDisplay.textContent = score;
-      message.textContent = "🎉 Excellent! You completed this level!";
-      level++;
-      levelDisplay.textContent = level;
-      startButton.textContent = "Next Level";
-      startButton.disabled = false;
-      startButton.onclick = nextRound;
-    }
+document.getElementById("check").addEventListener("click",() => {
+  if (values.some(v => v === 0)) {
+    message.textContent = "A few squares are still empty. Fill all 16 squares first.";
+    return;
+  }
+  if (isCompleteAndValid() && values.every((v,i)=>v===solution[i])) {
+    score += 100;
+    document.getElementById("score").textContent = score;
+    message.textContent = "🎉 Perfect! You solved today's Mini Sudoku!";
   } else {
-    active = false;
-    locked = true;
-    cell.textContent = "✖";
-    cell.classList.add("wrong");
-    message.textContent = "Game over! Your final score is " + score + ".";
-    startButton.textContent = "Play Again";
-    startButton.disabled = false;
-    startButton.onclick = startGame;
+    message.textContent = "Not quite right yet. Check each row, column, and 2 × 2 box.";
   }
-}
-
-startButton.addEventListener("click", startGame);
-createBoard();
+});
+document.getElementById("reset").addEventListener("click",() => {
+  values = initial.slice(); selected=-1; render();
+  message.textContent = "Puzzle reset. Try again!";
+});
+document.getElementById("hint").addEventListener("click",() => {
+  const index = values.findIndex((v,i)=>!initial[i] && v!==solution[i]);
+  if(index < 0) {
+    message.textContent = "No hint needed — all your filled squares are correct!";
+    return;
+  }
+  selected=index; values[index]=solution[index]; score=Math.max(0,score);
+  render();
+  message.textContent = "Hint added to one empty or incorrect square. Keep solving!";
+});
+document.getElementById("solve").addEventListener("click",() => {
+  values=solution.slice(); selected=-1; render();
+  message.textContent = "Here is the completed solution. Press Reset puzzle to try again.";
+});
+render();
 </script>
 </body>
 </html>
